@@ -9,3 +9,5 @@ install/
 # Ignore source directories created by zopen-build
 libidn2-*/
 libidn2/
+libidn2_1dec/
+libidn2-*/

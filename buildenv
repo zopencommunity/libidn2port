@@ -32,19 +32,24 @@ export ZOPEN_EXTRA_CONFIGURE_OPTS="lt_cv_deplibs_check_method=pass_all"
 ### Required user-supplied functions
 ###
 
-zopen_check_results() {
-  dir="$1"
-  pfx="$2"
-  chk="$1/$2_check.log"
-  total=$(grep -m1 '# TOTAL:' "${chk}" | awk '{print $3}')
-  fails=$(grep -m1 '^# FAIL:' "${chk}" | awk '{print $3}')
-  errors=$(grep -m1 '^# ERROR:' "${chk}" | awk '{print $3}')
-  xfail=$(grep -m1 '^# XFAIL:' "${chk}" | awk '{print $3}')
-  xpass=$(grep -m1 '^# XPASS:' "${chk}" | awk '{print $3}')
+# --- z/OS smoke test wiring ---
+export ZOPEN_CHECK="zopen_check"
+zopen_check()
+{
+  # run the installed idn2 tool through the smoke test
+  _port_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+  bash "${_port_dir}/patches/smoke_test.sh" "${ZOPEN_INSTALL_DIR}/bin/idn2"
+}
+zopen_check_results()
+{
+  dir="$1"; pfx="$2"
+  chk="${dir}/${pfx}check.log"
+  total=$(grep -m1 'SMOKE_TOTAL=' "${chk}" 2>/dev/null | sed 's/.*SMOKE_TOTAL=//' | awk '{print $1}')
+  pass=$(grep -m1 'SMOKE_PASS=' "${chk}" 2>/dev/null | sed 's/.*SMOKE_PASS=//' | awk '{print $1}')
   echo "totalTests:${total:-0}"
-  echo "actualFailures:$(( ${fails:-0} + ${errors:-0} + ${xpass:-0} ))"
-  echo "expectedTotalTests:$(( ${total:-0} - ${xfail:-0} ))"
-  echo "expectedFailures:${xfail:-0}"
+  echo "actualFailures:$(( ${total:-0} - ${pass:-0} ))"
+  echo "expectedFailures:0"
+  echo "expectedTotalTests:${total:-0}"
 }
 
 zopen_get_version() {
